@@ -39,6 +39,8 @@ const SpellingBeeGame = () => {
   const [outerLetters, setOuterLetters] = useState([]);
   const [showWordList, setShowWordList] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [showAnswers, setShowAnswers] = useState(false);
+  const [showAnswersDialog, setShowAnswersDialog] = useState(false);
 
   // Load today's puzzle
   useEffect(() => {
@@ -155,6 +157,16 @@ const SpellingBeeGame = () => {
   const showFeedback = (msg, type) => {
     setMessage({ text: msg, type });
     setShowMessage(true);
+  };
+
+  const handleShowAnswers = () => {
+    setShowAnswersDialog(true);
+  };
+
+  const confirmShowAnswers = () => {
+    setShowAnswers(true);
+    setShowAnswersDialog(false);
+    showFeedback('All answers revealed', 'info');
   };
 
   const handleKeyPress = (e) => {
@@ -441,72 +453,163 @@ const SpellingBeeGame = () => {
           >
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
               <Typography variant="subtitle2" sx={{ color: '#666', fontWeight: 600, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 1 }}>
-                You have found {foundWords.length} word{foundWords.length !== 1 ? 's' : ''}
+                {showAnswers 
+                  ? `Answers you missed (${gameData.wordCount - foundWords.length} word${gameData.wordCount - foundWords.length !== 1 ? 's' : ''})`
+                  : `You have found ${foundWords.length} word${foundWords.length !== 1 ? 's' : ''}`
+                }
               </Typography>
-              {foundWords.length > 0 && (
-                <Button
-                  size="small"
-                  onClick={() => setShowWordList(true)}
-                  sx={{ 
-                    textTransform: 'none',
-                    color: '#666',
-                    fontSize: '0.75rem',
-                    minWidth: 'auto'
-                  }}
-                >
-                  View all
-                </Button>
-              )}
-            </Box>
-            
-            {foundWords.length === 0 ? (
-              <Typography sx={{ color: '#999', fontSize: '0.9rem', fontStyle: 'italic', py: 4, textAlign: 'center' }}>
-                No words yet. Start playing!
-              </Typography>
-            ) : (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                {foundWords.slice().reverse().map((word, idx) => (
-                  <Box
-                    key={idx}
-                    sx={{
-                      py: 1,
-                      px: 1.5,
-                      bgcolor: gameData.pangrams.includes(word) ? '#fffbea' : 'transparent',
-                      borderLeft: gameData.pangrams.includes(word) ? '3px solid #f7da21' : 'none',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      '&:hover': { bgcolor: '#f9f9f9' }
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                {showAnswers ? (
+                  <Button
+                    size="small"
+                    onClick={() => setShowAnswers(false)}
+                    sx={{ 
+                      textTransform: 'none',
+                      color: '#666',
+                      fontSize: '0.75rem',
+                      minWidth: 'auto',
+                      '&:hover': { color: '#000' }
                     }}
                   >
-                    <Typography
-                      sx={{
-                        fontWeight: gameData.pangrams.includes(word) ? 600 : 500,
-                        color: '#000',
-                        fontSize: '0.95rem'
+                    ← Back to your words
+                  </Button>
+                ) : (
+                  <>
+                    <Button
+                      size="small"
+                      
+                      onClick={handleShowAnswers}
+                      sx={{ 
+                        textTransform: 'none',
+                        color: '#666',
+                        fontSize: '0.75rem',
+                        minWidth: 'auto',
+                        outline: "none",
+                        '&:hover': { color: '#000' }
                       }}
                     >
-                      {word}
-                      {gameData.pangrams.includes(word) && (
-                        <Chip
-                          label="PANGRAM"
-                          size="small"
-                          sx={{
-                            ml: 1,
-                            height: 20,
-                            fontSize: '0.65rem',
-                            bgcolor: '#f7da21',
-                            color: '#000',
-                            fontWeight: 700
-                          }}
-                        />
-                      )}
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: '#999' }}>
-                      +{calculateWordScore(word)}
-                    </Typography>
-                  </Box>
-                ))}
+                      Show answers
+                    </Button>
+                    {foundWords.length > 0 && (
+                      <Button
+                        size="small"
+                        onClick={() => setShowWordList(true)}
+                        sx={{ 
+                          textTransform: 'none',
+                          color: '#666',
+                          fontSize: '0.75rem',
+                          minWidth: 'auto',
+                          '&:hover': { color: '#000' }
+                        }}
+                      >
+                        View all
+                      </Button>
+                    )}
+                  </>
+                )}
+              </Box>
+            </Box>
+            
+            {!showAnswers ? (
+              // Normal mode: show only found words or empty state
+              foundWords.length === 0 ? (
+                <Typography sx={{ color: '#999', fontSize: '0.9rem', fontStyle: 'italic', py: 4, textAlign: 'center' }}>
+                  No words yet. Start playing!
+                </Typography>
+              ) : (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                  {foundWords.slice().reverse().map((word, idx) => (
+                    <Box
+                      key={`found-${idx}`}
+                      sx={{
+                        py: 1,
+                        px: 1.5,
+                        bgcolor: gameData.pangrams.includes(word) ? '#fffbea' : 'transparent',
+                        borderLeft: gameData.pangrams.includes(word) ? '3px solid #f7da21' : 'none',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        '&:hover': { bgcolor: '#f9f9f9' }
+                      }}
+                    >
+                      <Typography
+                        sx={{
+                          fontWeight: gameData.pangrams.includes(word) ? 600 : 500,
+                          color: '#000',
+                          fontSize: '0.95rem'
+                        }}
+                      >
+                        {word}
+                        {gameData.pangrams.includes(word) && (
+                          <Chip
+                            label="PANGRAM"
+                            size="small"
+                            sx={{
+                              ml: 1,
+                              height: 20,
+                              fontSize: '0.65rem',
+                              bgcolor: '#f7da21',
+                              color: '#000',
+                              fontWeight: 700
+                            }}
+                          />
+                        )}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: '#999' }}>
+                        +{calculateWordScore(word)}
+                      </Typography>
+                    </Box>
+                  ))}
+                </Box>
+              )
+            ) : (
+              // Answers revealed mode: show only MISSING words
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                {gameData.validWords
+                  .filter(word => !foundWords.includes(word))
+                  .sort()
+                  .map((word, idx) => (
+                    <Box
+                      key={`answer-${idx}`}
+                      sx={{
+                        py: 1,
+                        px: 1.5,
+                        bgcolor: gameData.pangrams.includes(word) ? '#fffbea' : 'transparent',
+                        borderLeft: gameData.pangrams.includes(word) ? '3px solid #f7da21' : 'none',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        '&:hover': { bgcolor: '#f9f9f9' }
+                      }}
+                    >
+                      <Typography
+                        sx={{
+                          fontWeight: gameData.pangrams.includes(word) ? 600 : 400,
+                          color: '#666',
+                          fontSize: '0.95rem'
+                        }}
+                      >
+                        {word}
+                        {gameData.pangrams.includes(word) && (
+                          <Chip
+                            label="PANGRAM"
+                            size="small"
+                            sx={{
+                              ml: 1,
+                              height: 20,
+                              fontSize: '0.65rem',
+                              bgcolor: '#f7da21',
+                              color: '#000',
+                              fontWeight: 700
+                            }}
+                          />
+                        )}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: '#999' }}>
+                        {calculateWordScore(word)} pts
+                      </Typography>
+                    </Box>
+                  ))}
               </Box>
             )}
           </Paper>
@@ -573,6 +676,7 @@ const SpellingBeeGame = () => {
               💡 Letters can be used more than once
             </Typography>
           </Paper>
+
         </Box>
       </Box>
 
@@ -702,6 +806,58 @@ const SpellingBeeGame = () => {
           <Typography variant="caption" sx={{ color: '#666', fontStyle: 'italic' }}>
             💡 Tip: Use your keyboard! Press Enter to submit, Backspace to delete.
           </Typography>
+        </DialogContent>
+      </Dialog>
+
+      {/* Show Answers Warning Dialog */}
+      <Dialog 
+        open={showAnswersDialog} 
+        onClose={() => setShowAnswersDialog(false)}
+        maxWidth="xs"
+        PaperProps={{
+          sx: { borderRadius: 0 }
+        }}
+      >
+        <DialogTitle sx={{ bgcolor: '#fff3cd', color: '#856404', fontWeight: 600, borderBottom: '1px solid #ffeaa7' }}>
+          ⚠️ Reveal Missing Answers?
+        </DialogTitle>
+        <DialogContent sx={{ mt: 3 }}>
+          <Typography variant="body1" paragraph>
+            This will show you all the words you haven't found yet.
+          </Typography>
+          <Typography variant="body2" sx={{ color: '#666' }}>
+            You've found <strong>{foundWords.length}</strong> out of <strong>{gameData.wordCount}</strong> words 
+            ({Math.round((foundWords.length / gameData.wordCount) * 100)}%).
+          </Typography>
+          <Typography variant="body2" sx={{ color: '#666', mt: 1 }}>
+            <strong>{gameData.wordCount - foundWords.length}</strong> word{gameData.wordCount - foundWords.length !== 1 ? 's' : ''} remaining.
+          </Typography>
+          <Typography variant="body2" sx={{ color: '#666', mt: 2 }}>
+            Are you sure you want to see the answers?
+          </Typography>
+          <Box sx={{ display: 'flex', gap: 2, mt: 3, justifyContent: 'flex-end' }}>
+            <Button
+              onClick={() => setShowAnswersDialog(false)}
+              sx={{
+                textTransform: 'none',
+                color: '#666',
+                '&:hover': { bgcolor: '#f5f5f5' }
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="contained"
+              onClick={confirmShowAnswers}
+              sx={{
+                bgcolor: '#000',
+                textTransform: 'none',
+                '&:hover': { bgcolor: '#333' }
+              }}
+            >
+              Yes, Show Answers
+            </Button>
+          </Box>
         </DialogContent>
       </Dialog>
     </Box>
